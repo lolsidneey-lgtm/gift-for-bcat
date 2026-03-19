@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chaos Bouncing Windows</title>
+</head>
+<body>
+<script>
+let width = 400, height = 300;
+let maxVel = 20; // max speed cap
+let stopChaos = false; // global stop flag
+let windows = []; // track all open windows
+
+function spawnBouncingWindow(posX = 100, posY = 100, velX = 5, velY = 5) {
+    if(stopChaos) return;
+
+    let win = window.open("", "", `width=${width},height=${height},left=${posX},top=${posY}`);
+    if(!win){ alert("Popup blocked!"); return; }
+    
+    windows.push(win); // track the new window
+
+    win.document.write(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <title>Bouncing Window</title>
+        <style>
+            body {margin:0; display:flex; justify-content:center; align-items:center; height:100%; background:#222; color:white; cursor:pointer; font-family:sans-serif;}
+            #stopBtn {position:absolute; top:10px; right:10px; font-size:20px; padding:5px 10px; cursor:pointer;}
+        </style>
+        </head>
+        <body>
+        Click to spawn more windows!
+        <button id="stopBtn">J</button>
+        <script>
+            let posX = ${posX}, posY = ${posY};
+            let velX = ${velX}, velY = ${velY};
+            let width = ${width}, height = ${height};
+            let speedIncrease = 0.05;
+
+            document.getElementById('stopBtn').onclick = () => {
+                window.opener.stopChaos = true;
+                alert('Chaos stopped!');
+            };
+
+            // bounce this window
+            let moveInterval = setInterval(() => {
+                if(window.opener.stopChaos){ clearInterval(moveInterval); return; }
+                posX += velX; posY += velY;
+
+                if(posX <=0 || posX+width>=screen.width) velX=-velX;
+                if(posY <=0 || posY+height>=screen.height) velY=-velY;
+
+                if(Math.abs(velX) < ${maxVel}) velX += velX>0 ? speedIncrease : -speedIncrease;
+                if(Math.abs(velY) < ${maxVel}) velY += velY>0 ? speedIncrease : -speedIncrease;
+
+                try { window.moveTo(posX,posY); } catch(e){ clearInterval(moveInterval); }
+            },20);
+
+            document.body.onclick = () => { if(!window.opener.stopChaos) window.opener.spawnBouncingWindow(); }
+        <\/script>
+        </body>
+        </html>
+    `);
+}
+
+// monitor windows and respawn if closed
+setInterval(() => {
+    if(stopChaos) return;
+    for(let i = windows.length -1; i >= 0; i--){
+        if(windows[i].closed){
+            windows.splice(i,1);
+            // spawn 2 new windows at random positions
+            spawnBouncingWindow(Math.random()*(screen.width-width), Math.random()*(screen.height-height));
+            spawnBouncingWindow(Math.random()*(screen.width-width), Math.random()*(screen.height-width));
+        }
+    }
+}, 500);
+
+// start with 2 windows
+spawnBouncingWindow(100,100);
+spawnBouncingWindow(500,200);
+</script>
+</body>
+</html>
